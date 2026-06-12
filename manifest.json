@@ -1,4 +1,5 @@
 {
+  "id": "/impostor-game/",
   "name": "El Impostor",
   "short_name": "Impostor",
   "description": "Juego del Impostor offline",
@@ -10,10 +11,16 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://fmateu97.github.io/impostor-game/icon.png",
+      "src": "icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
