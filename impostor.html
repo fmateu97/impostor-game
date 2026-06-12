@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>El Impostor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --card-done: #0d0d1a;
+      --accent: #e94560;
+      --accent2: #0f3460;
+      --text: #eaeaea;
+      --muted: #666;
+      --radius: 16px;
+      --font: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow-x: hidden;
+    }
+
+    #app {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 24px 16px 40px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: var(--text);
+    }
+
+    p.subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    /* ── Setup ── */
+    .setup-form {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .counter button {
+      background: var(--accent2);
+      border: none;
+      color: var(--text);
+      font-size: 1.5rem;
+      width: 56px;
+      height: 56px;
+      cursor: pointer;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .counter button:active { background: var(--accent); }
+
+    .counter span {
+      flex: 1;
+      text-align: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%;
+      max-width: 400px;
+      padding: 18px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--accent2);
+      color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+    }
+
+    /* ── Player grid ── */
+    .player-grid {
+      width: 100%;
+      max-width: 480px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+      margin-bottom: 28px;
+    }
+
+    .player-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 28px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, opacity 0.2s, transform 0.1s;
+      user-select: none;
+    }
+
+    .player-card:active { transform: scale(0.96); }
+
+    .player-card.done {
+      opacity: 0.3;
+      cursor: default;
+      background: var(--card-done);
+      pointer-events: none;
+    }
+
+    .player-card:not(.done):hover {
+      border-color: var(--accent);
+    }
+
+    .player-icon {
+      font-size: 2rem;
+    }
+
+    .player-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* ── Reveal screen ── */
+    .reveal-wrapper {
+      width: 100%;
+      max-width: 400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin-top: 8px;
+    }
+
+    .reveal-badge {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      margin-bottom: 24px;
+    }
+
+    .reveal-badge.impostor { background: rgba(233,69,96,0.2); border: 3px solid var(--accent); }
+    .reveal-badge.innocent { background: rgba(15,52,96,0.4); border: 3px solid #3a7bd5; }
+
+    .reveal-role {
+      font-size: 1.8rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .reveal-role.impostor { color: var(--accent); }
+    .reveal-role.innocent { color: #3a7bd5; }
+
+    .reveal-word {
+      font-size: 2.6rem;
+      font-weight: 900;
+      letter-spacing: -1px;
+      margin: 16px 0;
+      text-align: center;
+    }
+
+    .reveal-hint-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    .reveal-hint {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 16px 20px;
+      font-size: 1rem;
+      line-height: 1.5;
+      text-align: center;
+      margin-bottom: 32px;
+      color: #ccc;
+      width: 100%;
+    }
+
+    .reveal-player-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    /* ── Start / End ── */
+    .big-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex: 1;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .start-emoji { font-size: 4rem; }
+
+    .start-label {
+      font-size: 1rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .start-player {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .end-title {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: -2px;
+    }
+
+    .divider {
+      width: 60px;
+      height: 4px;
+      background: var(--accent);
+      border-radius: 4px;
+      margin: 8px auto 0;
+    }
+
+    .spacer { flex: 1; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ─────────────────────────────────────────
+//  DATOS DEL JUEGO — edita aquí tus palabras
+// ─────────────────────────────────────────
+const WORDS = [
+  { name: "Miki Feliu",   hint: "MVP" },
+  { name: "Miki JR",      hint: "Escalfament" },
+  { name: "Ares",         hint: "Sonotone" },
+  { name: "Sanpera",      hint: "Tecnica" },
+  { name: "Salinas",      hint: "Experiencia" },
+  { name: "Alex",         hint: "Plata o plomo" },
+  { name: "Seren",        hint: "Simona" },
+  { name: "De la Rosa",   hint: "Maybellin" },
+  { name: "Erik",         hint: "McDonalds" },
+  { name: "Joan Fargas",  hint: "Nota" },
+  { name: "Sergi Fargas", hint: "Manresa" },
+  { name: "Sala",         hint: "Xurripoints" },
+  { name: "Ian",          hint: "Guardia" },
+  { name: "Pala",         hint: "Dit" },
+  { name: "Eol",          hint: "Marquez" },
+  { name: "Marcel",       hint: "Bambes" },
+  { name: "Martí",        hint: "Fred" },
+  { name: "Vidal",        hint: "Arbitre" },
+  { name: "Pau",          hint: "Horizon" },
+  { name: "Aleix",        hint: "Lloret" },
+  { name: "Sogorb",       hint: "Gasolina" },
+  { name: "Arnau",        hint: "Moreno" },
+  { name: "Ferri",        hint: "Galicia" },
+  { name: "Uri",          hint: "Medalla" },
+  { name: "Nestor",       hint: "Democracia" },
+  { name: "Natxo",        hint: "Destral" },
+];
+
+// ─────────────────────────────────────────
+//  Estado global
+// ─────────────────────────────────────────
+let G = {};
+
+function resetGame() {
+  G = {
+    screen: 'setup',     // setup | cards | reveal | start | end
+    numPlayers: 5,
+    numImpostors: 1,
+    impostors: [],       // índices 0-based
+    word: null,          // { name, hint }
+    done: [],            // jugadores que ya vieron su carta
+    revealing: null,     // índice del jugador actual en pantalla
+  };
+}
+resetGame();
+
+// ─────────────────────────────────────────
+//  Render principal
+// ─────────────────────────────────────────
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  if (G.screen === 'setup')   renderSetup(app);
+  if (G.screen === 'cards')   renderCards(app);
+  if (G.screen === 'reveal')  renderReveal(app);
+  if (G.screen === 'start')   renderStart(app);
+  if (G.screen === 'end')     renderEnd(app);
+}
+
+// ─────────────────────────────────────────
+//  Pantalla 1 — Configuración
+// ─────────────────────────────────────────
+function renderSetup(app) {
+  app.innerHTML = `
+    <h1>El Impostor</h1>
+    <p class="subtitle">Configura la partida</p>
+
+    <div class="setup-form">
+      <div class="field">
+        <label>Número de jugadores</label>
+        <div class="counter">
+          <button id="btn-players-minus">−</button>
+          <span id="val-players">${G.numPlayers}</span>
+          <button id="btn-players-plus">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Número de impostores</label>
+        <div class="counter">
+          <button id="btn-impostors-minus">−</button>
+          <span id="val-impostors">${G.numImpostors}</span>
+          <button id="btn-impostors-plus">+</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-start-game">Empezar partida</button>
+    </div>
+  `;
+
+  document.getElementById('btn-players-minus').onclick  = () => { if (G.numPlayers > 2) { G.numPlayers--; if (G.numImpostors >= G.numPlayers) G.numImpostors = G.numPlayers - 1; render(); } };
+  document.getElementById('btn-players-plus').onclick   = () => { if (G.numPlayers < 30) { G.numPlayers++; render(); } };
+  document.getElementById('btn-impostors-minus').onclick = () => { if (G.numImpostors > 1) { G.numImpostors--; render(); } };
+  document.getElementById('btn-impostors-plus').onclick  = () => { if (G.numImpostors < G.numPlayers - 1) { G.numImpostors++; render(); } };
+  document.getElementById('btn-start-game').onclick = startGame;
+}
+
+function startGame() {
+  // Asignar impostores aleatoriamente
+  const all = Array.from({ length: G.numPlayers }, (_, i) => i);
+  shuffle(all);
+  G.impostors = all.slice(0, G.numImpostors);
+
+  // Elegir palabra aleatoria
+  G.word = WORDS[Math.floor(Math.random() * WORDS.length)];
+
+  G.done = [];
+  G.screen = 'cards';
+  render();
+}
+
+// ─────────────────────────────────────────
+//  Pantalla 2 — Tarjetas de jugadores
+// ─────────────────────────────────────────
+function renderCards(app) {
+  const allDone = G.done.length === G.numPlayers;
+
+  let cardsHtml = '';
+  for (let i = 0; i < G.numPlayers; i++) {
+    const done = G.done.includes(i);
+    cardsHtml += `
+      <div class="player-card ${done ? 'done' : ''}" data-player="${i}">
+        <span class="player-icon">${done ? '✅' : '👤'}</span>
+        <span class="player-name">Jugador ${i + 1}</span>
+      </div>
+    `;
+  }
+
+  app.innerHTML = `
+    <h2>¿Quién eres?</h2>
+    <div class="player-grid">${cardsHtml}</div>
+    <button class="btn btn-primary" id="btn-go-start" style="${allDone ? '' : 'display:none'}">
+      ¡Empezar! 🎲
+    </button>
+  `;
+
+  app.querySelectorAll('.player-card:not(.done)').forEach(card => {
+    card.onclick = () => {
+      G.revealing = parseInt(card.dataset.player);
+      G.screen = 'reveal';
+      render();
+    };
+  });
+
+  if (allDone) {
+    document.getElementById('btn-go-start').onclick = () => {
+      G.screen = 'start';
+      render();
+    };
+  }
+}
+
+// ─────────────────────────────────────────
+//  Pantalla 3 — Revelar rol
+// ─────────────────────────────────────────
+function renderReveal(app) {
+  const i = G.revealing;
+  const isImpostor = G.impostors.includes(i);
+
+  const badge    = isImpostor ? '🕵️' : '😇';
+  const roleText = isImpostor ? 'IMPOSTOR' : G.word.name;
+  const roleClass = isImpostor ? 'impostor' : 'innocent';
+
+  let extraHtml = '';
+  if (isImpostor) {
+    extraHtml = `
+      <p class="reveal-hint-label">Tu pista sobre la palabra</p>
+      <div class="reveal-hint">${G.word.hint}</div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div class="reveal-wrapper">
+      <p class="reveal-player-label">Jugador ${i + 1}</p>
+      <div class="reveal-badge ${roleClass}">
+        <span>${badge}</span>
+      </div>
+      <p class="reveal-role ${roleClass}">${isImpostor ? '¡Eres el Impostor!' : 'Tu palabra es'}</p>
+      ${!isImpostor ? `<p class="reveal-word">${G.word.name}</p>` : ''}
+      ${extraHtml}
+      <button class="btn btn-primary" id="btn-listo">Listo</button>
+    </div>
+  `;
+
+  document.getElementById('btn-listo').onclick = () => {
+    if (!G.done.includes(i)) G.done.push(i);
+    G.screen = 'cards';
+    render();
+  };
+}
+
+// ─────────────────────────────────────────
+//  Pantalla 4 — Quién empieza
+// ─────────────────────────────────────────
+function renderStart(app) {
+  const starter = Math.floor(Math.random() * G.numPlayers) + 1;
+
+  app.innerHTML = `
+    <div class="big-center">
+      <span class="start-emoji">🎯</span>
+      <p class="start-label">Empieza</p>
+      <p class="start-player">Jugador ${starter}</p>
+      <div class="divider"></div>
+    </div>
+    <button class="btn btn-secondary" id="btn-to-end">Continuar</button>
+  `;
+
+  document.getElementById('btn-to-end').onclick = () => {
+    G.screen = 'end';
+    render();
+  };
+}
+
+// ─────────────────────────────────────────
+//  Pantalla 5 — Fin / Culloms
+// ─────────────────────────────────────────
+function renderEnd(app) {
+  app.innerHTML = `
+    <div class="big-center">
+      <p class="end-title">Culloms</p>
+      <div class="divider"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-replay">Volver a jugar</button>
+  `;
+
+  document.getElementById('btn-replay').onclick = () => {
+    resetGame();
+    render();
+  };
+}
+
+// ─────────────────────────────────────────
+//  Utilidades
+// ─────────────────────────────────────────
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+// Arrancar
+render();
+</script>
+</body>
+</html>
